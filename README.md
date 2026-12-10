@@ -4,7 +4,6 @@ A real-time fraud rule engine for **Byte City Bank**, built for the BYTE CITY AI
 
 The service receives a stream of banking events over HTTP, puts each night's events back in order, turns the risk desk's **spoken English rules** into exact rules, evaluates them against features computed from the night's history, keeps every balance correct, and returns one decision per event: `APPROVE`, `HOLD`, `DECLINE` or `ACK`.
 
-No frontend, no ML model and no external AI API. Every answer is deterministic.
 
 ---
 
