@@ -1,10 +1,11 @@
 # Testing Night Watch
 
-Three ways to test, from fastest to most manual:
+Four ways to test, from fastest to most manual:
 
 1. **Unit and API tests** — `pytest`, runs locally, 205 tests.
 2. **Night replays** — send whole nights to a running server (local or deployed) and diff every graded field.
-3. **Manual `curl`** — send single events and read the answers.
+3. **Postman** — import the collection and run it; every request checks its own answer.
+4. **Manual `curl`** — send single events and read the answers.
 
 The server keeps each night in memory. Re-sending a `session_id` that already exists gives duplicates, so use a new id for each manual run. The replay tool does this for you. Redeploying wipes all nights.
 
@@ -79,7 +80,37 @@ Seqs 1, 2, 5, 10, 11 and 17 answer the plain ACK. `explanation` is not graded an
 
 ---
 
-## 3. Manual curl
+## 3. Postman
+
+Files in `postman/`:
+
+| File | What |
+| --- | --- |
+| `NightWatch.postman_collection.json` | 49 requests: health, Night 0, T-001, T-002 and error cases. Every request has tests for the status code and every graded field |
+| `NightWatch.postman_environment.json` | `baseUrl` for the deployed service |
+
+**Import:** Postman → **Import** → drop both files.
+
+**Set the URL:** select the **Night Watch - Railway** environment (top right), open it and set `baseUrl` to your Railway URL, e.g. `https://your-app.up.railway.app`, with no trailing slash. Without the environment, the collection's own `baseUrl` (`http://localhost:8000`) is used.
+
+**Run everything:** right-click the **Night Watch** collection → **Run collection** → keep the default order → **Run**. Every test should be green. The first request of each night creates a fresh session id, so you can run it as often as you like.
+
+**Run one request by hand:** open any request and click **Send**. Its checks appear under **Test Results**. Send a night's requests in order, starting with its `SESSION_START`. Re-sending one request gives the stored reply (a duplicate), which is expected.
+
+Notes:
+- The runner sends one request at a time, so out-of-order waves are sent in seq order in Postman. Real reordering and concurrency are tested by the replay tool and `pytest`.
+- In **T-002**, `seq 5` takes about 1.5 s because seq 4 is missing (gap timeout). The next request, the late seq 4, gets `STALE_SEQ`.
+- The `seq 17` requests in T-001 are invalid on purpose. They don't take seq 17, so the final valid `SESSION_END` still uses it.
+
+To rebuild the collection after editing a night file:
+
+```bash
+.venv/bin/python tools/make_postman.py
+```
+
+---
+
+## 4. Manual curl
 
 A helper that posts JSON from a heredoc. Rule texts contain apostrophes, so a heredoc is safer than single quotes.
 
