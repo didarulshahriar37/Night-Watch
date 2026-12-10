@@ -173,3 +173,18 @@ async def test_burst_of_30(client):
         rs = await asyncio.gather(*(post(client, sim(s, s), i * 0.002) for i, s in enumerate(order)))
     assert all(r.status_code == 200 for r in rs)
     assert seqs() == list(range(2, 32))
+
+
+async def test_compilation_failure_takes_turn(client):
+    bad_rules = {"version": "x", "default": {"decision": "HOLD", "reason": "NONE"},
+                 "rules": [{"id": "R", "priority": 1, "enabled": True, "text": "Something with no outcome words at all."}]}
+    async with client:
+        r = await post(client, start(gap_ms=GAP_MS, rules=bad_rules))
+        assert r.status_code == 422 and r.json() == {"error": "COMPILATION_FAILED"}
+        assert (await post(client, start(gap_ms=GAP_MS, rules=bad_rules))).status_code == 422
+        upd = ev("RULES_UPDATE", 2, 2, rules=bad_rules)
+        assert (await post(client, upd)).status_code == 422
+        assert (await post(client, upd)).status_code == 422
+        assert (await post(client, sim(3, 3))).status_code == 200
+    s = main.manager.sessions["S-1"]
+    assert s.ruleset is None and s.default == ("HOLD", "NONE")

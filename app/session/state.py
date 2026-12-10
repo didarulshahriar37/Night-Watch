@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any
 
 
@@ -6,7 +7,16 @@ from typing import Any
 class Account:
     account_id: str
     customer_id: str
-    balance: int
+    balance: int          # available balance: credits - debits - open holds
+
+
+@dataclass
+class Hold:
+    seq: int
+    account_id: str
+    amount: int
+    receiver: str | None  # INTERNAL receiving account, credited on LEGIT
+    open: bool = True
 
 
 @dataclass
@@ -15,6 +25,14 @@ class Session:
     config: dict
     accounts: dict[str, Account] = field(default_factory=dict)
     history: list[dict] = field(default_factory=list)
+    history_ts: list[datetime] = field(default_factory=list)
+    ruleset: Any = None                     # CompiledRuleset or None
+    default: tuple = ("APPROVE", "NONE")
+    holds: dict[int, Hold] = field(default_factory=dict)
+    frozen: set = field(default_factory=set)
+    fraud_payees: set = field(default_factory=set)
+    hold_usage: dict = field(default_factory=dict)   # Dhaka hour bucket -> count
+    decisions: dict[int, dict] = field(default_factory=dict)  # seq -> event of processed money events
     sequencer: Any = None
 
     @classmethod
