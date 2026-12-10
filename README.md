@@ -89,6 +89,7 @@ Hand-written checks, so each failure maps to the exact error code. Unknown extra
 - If a gap lasts `gap_timeout_ms`, every missing slot up to the lowest buffered event is given up and processing continues. A late copy then gets `STALE_SEQ`.
 - Duplicates get the exact stored reply, even if they arrive while the original is still buffered, and even if the rules changed since. `received_at` is ignored when comparing payloads.
 - Invalid events (400) do not take their seq's turn; a 422 does.
+- Once a night's `SESSION_END` has arrived, any new event with a higher seq gets `409 STALE_SEQ`. Duplicates and late events with a lower seq are handled as usual.
 
 ### 3. Rule compiler — `app/compiler/`
 A deterministic parser for the desk's published conventions:

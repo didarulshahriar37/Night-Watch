@@ -36,6 +36,7 @@ class Sequencer:
     replies: dict[int, tuple[str, Reply]] = field(default_factory=dict)
     pending: dict[int, _Pending] = field(default_factory=dict)
     given_up: set[int] = field(default_factory=set)
+    end_seq: int | None = None   # seq of SESSION_END; nothing after it is accepted
     _gap_task: asyncio.Task | None = None
     _gap_for: int | None = None
 
@@ -62,6 +63,10 @@ class Sequencer:
             return await asyncio.shield(p.future)
         if seq < self.next_seq or seq in self.given_up:
             raise ApiError(409, "STALE_SEQ")
+        if self.end_seq is not None and seq > self.end_seq:
+            raise ApiError(409, "STALE_SEQ")
+        if event["type"] == "SESSION_END":
+            self.end_seq = seq if self.end_seq is None else min(self.end_seq, seq)
 
         fut = asyncio.get_running_loop().create_future()
         self.pending[seq] = _Pending(event, fp, fut)

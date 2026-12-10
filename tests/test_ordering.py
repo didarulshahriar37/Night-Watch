@@ -188,3 +188,33 @@ async def test_compilation_failure_takes_turn(client):
         assert (await post(client, sim(3, 3))).status_code == 200
     s = main.manager.sessions["S-1"]
     assert s.ruleset is None and s.default == ("HOLD", "NONE")
+
+
+def end(seq, minute, session="S-1"):
+    return ev("SESSION_END", seq, minute, session=session)
+
+
+async def test_nothing_accepted_after_session_end(client):
+    async with client:
+        await post(client, start(gap_ms=GAP_MS))
+        r_tr = await post(client, transfer(2, 2, amount=100))
+        assert (await post(client, end(3, 3))).status_code == 200
+        r = await post(client, transfer(4, 4, amount=100))
+        assert r.status_code == 409 and r.json() == {"error": "STALE_SEQ"}
+        # duplicates of earlier events and of SESSION_END still get their stored reply
+        assert (await post(client, transfer(2, 2, amount=100))).json() == r_tr.json()
+        assert (await post(client, end(3, 3))).status_code == 200
+        # a mismatched copy is still PAYLOAD_MISMATCH, not STALE_SEQ
+        assert (await post(client, transfer(2, 2, amount=5))).json() == {"error": "PAYLOAD_MISMATCH"}
+    assert seqs() == [2, 3]
+    assert main.manager.sessions["S-1"].accounts["A-1"].balance == 99900
+
+
+async def test_session_end_arriving_early_still_waits_for_earlier_events(client):
+    async with client:
+        await post(client, start(gap_ms=GAP_MS))
+        rs = await asyncio.gather(post(client, end(4, 4)), post(client, sim(3, 3), 0.02), post(client, sim(2, 2), 0.04))
+        assert [r.status_code for r in rs] == [200, 200, 200]
+        r = await post(client, sim(5, 5))
+        assert r.json() == {"error": "STALE_SEQ"}
+    assert seqs() == [2, 3, 4]
