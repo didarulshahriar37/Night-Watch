@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+from typing import Any
 
 
 @dataclass
@@ -13,6 +14,8 @@ class Session:
     session_id: str
     config: dict
     accounts: dict[str, Account] = field(default_factory=dict)
+    history: list[dict] = field(default_factory=list)
+    sequencer: Any = None
 
     @classmethod
     def from_start(cls, event: dict) -> "Session":

@@ -15,13 +15,13 @@ def ts(minute: int, hour: int = 22) -> str:
     return f"2026-12-{day:02d}T{hour % 24:02d}:{minute:02d}:00+06:00"
 
 
-def start(session="S-1", accounts=None, rules=None, capacity=5):
+def start(session="S-1", accounts=None, rules=None, capacity=5, gap_ms=1500):
     accounts = accounts or [{"account_id": "A-1", "customer_id": "C-1", "balance": 100000}]
     return {
         "session_id": session, "seq": 1, "type": "SESSION_START", "ts": ts(0), "received_at": ts(0),
         "config": {
             "night_start": ts(0), "night_end": "2026-12-11T04:00:00+06:00",
-            "hold_capacity_per_hour": capacity, "gap_timeout_ms": 1500,
+            "hold_capacity_per_hour": capacity, "gap_timeout_ms": gap_ms,
             "accounts": accounts, "rules": rules or copy.deepcopy(RULESET),
         },
     }
