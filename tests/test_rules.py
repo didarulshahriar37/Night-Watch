@@ -47,7 +47,7 @@ def test_severity_and_reasons():
            ("R3", 3, "If the amount is at least 30, approve it with no fraud reason and keep checking the rest."))
     res = run(r, 50)
     assert res.decision == "DECLINE" and res.matched_rules == ["R1", "R2", "R3"]
-    assert res.reason_codes == ["MULE_ACTIVITY", "ACCOUNT_TAKEOVER"] and res.freeze
+    assert res.reason_codes == ["ACCOUNT_TAKEOVER"] and res.freeze
     res = run(r, 15)
     assert res.decision == "HOLD" and res.reason_codes == ["MULE_ACTIVITY"] and not res.freeze
 
@@ -88,3 +88,22 @@ def test_night0_seq6_facts():
     assert res.decision == expected["decision"]
     assert res.reason_codes == expected["reason_codes"]
     assert res.matched_rules == expected["matched_rules"]
+
+
+def test_reasons_only_from_winning_decision_and_none_dropped():
+    r = rs(("R1", 1, "If the amount is at least 10, hold it as mule activity and keep checking the rest."),
+           ("R2", 2, "If the amount is at least 10, hold it with no fraud reason and keep checking the rest."),
+           ("R3", 3, "If the amount is at least 10, hold it as card testing and keep checking the rest."),
+           ("R4", 4, "If the amount is at least 10, approve it as an account takeover and keep checking the rest."),
+           ("R5", 5, "If the amount is at least 10, hold it as mule activity and keep checking the rest."))
+    res = run(r, 50)
+    assert res.decision == "HOLD"
+    assert res.reason_codes == ["MULE_ACTIVITY", "CARD_TESTING"]
+    assert res.matched_rules == ["R1", "R2", "R3", "R4", "R5"]
+
+
+def test_only_none_reason_kept():
+    r = rs(("R1", 1, "If the amount is at least 10, decline it with no fraud reason and keep checking the rest."),
+           ("R2", 2, "If the amount is at least 10, hold it as mule activity and keep checking the rest."))
+    res = run(r, 50)
+    assert (res.decision, res.reason_codes) == ("DECLINE", ["NONE"])

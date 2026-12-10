@@ -90,7 +90,7 @@ def evaluate(ruleset: CompiledRuleset | None, default: tuple[str, str], ctx: Fac
     decision = max((r.decision for r in matched), key=lambda d: SEVERITY[d])
     reasons = []
     for r in matched:
-        if r.reason not in reasons:
+        if r.decision == decision and r.reason not in reasons:
             reasons.append(r.reason)
     if len(reasons) > 1 and "NONE" in reasons:
         reasons.remove("NONE")

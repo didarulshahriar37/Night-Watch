@@ -134,8 +134,8 @@ Built-in facts: `account.balance`, `txn.hour` (Dhaka), `txn.geo_is_home`, `txn.a
 
 | Question | Choice |
 | --- | --- |
-| Several non-stop rules match with different outcomes | Most severe decision wins (DECLINE > HOLD > APPROVE); reasons of all matched rules in evaluation order, without repeats; `NONE` dropped if a real reason exists |
-| Duplicate with a different `received_at` | Still a duplicate (`received_at` has no meaning for the event) |
+| Several rules match | Strictest decision wins (DECLINE > HOLD > APPROVE). `reason_codes` come only from matched rules whose decision is the winning one, in evaluation order, without repeats; `NONE` is dropped when another reason is present. `matched_rules` lists every matched rule. *(Confirmed by organizers.)* |
+| Duplicate with a different `received_at` | Still a duplicate: same `session_id`, `seq` and payload apart from `received_at`. *(Confirmed by organizers.)* |
 | Several consecutive missing seqs | All are given up together after one gap timeout |
 | Partly unparseable rule text | Best-effort compile; unknown parts read as missing. 422 only if no decision is found |
 
