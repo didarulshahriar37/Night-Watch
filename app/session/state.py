@@ -32,7 +32,7 @@ class Session:
     frozen: set = field(default_factory=set)
     fraud_payees: set = field(default_factory=set)
     hold_usage: dict = field(default_factory=dict)   # Dhaka hour bucket -> count
-    decisions: dict[int, dict] = field(default_factory=dict)  # seq -> event of processed money events
+    processed: dict[int, dict] = field(default_factory=dict)  # seq -> processed event
     sequencer: Any = None
 
     @classmethod
